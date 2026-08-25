@@ -1,0 +1,25 @@
+.widget-showtxtfrommf-clickable {
+    cursor: pointer;
+}
+
+.widget-showtxtfrommf-textbox input[readonly] {
+    pointer-events: none;
+}
+
+.widget-showtxtfrommf {
+    display: inline-block;
+}
+
+/* Text mode: plain text — not bold, black, no badge styling */
+.widget-showtxtfrommf.badge,
+.widget-showtxtfrommf.label,
+.widget-showtxtfrommf.badge:empty,
+.widget-showtxtfrommf.label:empty {
+    display: initial;
+    background-color: transparent;
+    font-weight: normal;
+    padding: 0;
+    border-radius: 0;
+    min-width: 0;
+    min-height: 0;
+}

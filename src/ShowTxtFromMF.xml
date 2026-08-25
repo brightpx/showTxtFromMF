@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget id="tbn.showtxtfrommf.ShowTxtFromMF" pluginWidget="true" needsEntityContext="true" offlineCapable="true"
+        supportedPlatform="Web"
+        xmlns="http://www.mendix.com/widget/1.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.mendix.com/widget/1.0/ ../node_modules/mendix/custom_widget.xsd">
+    <name>Show Txt From MF</name>
+    <description>My widget description</description>
+    <icon>
+        iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAABp1BMVEUAAABV//9mzP9LtP9Ms/9Jtv9NsvdJsfpLtPpJsfdJsfhJsvhJsvdKsvdJsPhKsPhJsfdJsPhJsfdIsfhJsfdIsPdJsfhJsfhJsPhJsPhIsfhIsPdJsPdKsPdKsfdNsvdOsvdPs/dQs/dRtPdStPdTtPdUtfdWtvdXtvdauPdcuPdeufdeufhguvhiu/hju/hkvPhmvfhnvfhpvvhrv/huwPhvwfhxwfhywvhzwvh4xfl5xfl6xfl8xvl9xvl9x/mByPmCyfmFyvmGyvmJzPmKzPmLzfmNzvqPzvqQz/qT0PqU0PqU0fqX0vqY0vqa0/qe1fqg1vqj1/uk1/un2fup2vut2/uv3Puw3Puw3fuz3vu13/u23/u34Pu44Pu64fu64fy84vy94vy+4/y/4/zD5fzE5fzG5vzH5vzI5/zK6PzL6PzR6/zT7P3U7P3V7f3W7f3Y7v3Z7v3c8P3e8f3f8f3g8f3i8v3l8/3l9P3n9P3r9v7t9/7u9/7v+P7w+P7x+f7y+f70+v71+v74/P75/P76/f77/f78/f78/v79/v7+/v7////6dMsRAAAAG3RSTlMAAwURGxwhMTNic3SEh4iVp7XBzejt7vH5/f6PsMNWAAABsklEQVR4AWIYfGAUjIJRMAqYuYREJKWJAqLCPGwY+jnFpEkBEryMqPr5pEkFgkwo9kuTDviR/S9GhgFSHAgDuKXJAQIIA4TIMkAcEY4i0mQBVrgBkuQZwA43QJo8wIFhQEhEOIBQOutHJozDOP5Crp4e1RhkJ0tKGJFd6oNEdtmJyEIzpaZl5nrRZgaHM/2Pf5/vwXXfyagXgG93bwSAlEolowLMm9w83gibhXH2gKKVdD67gTnWjwCk+VVjMQS4suSnnjMLRVFc9sAHvAX2A9fySaXNBMbEZVUWscaHIMRuqwBgD8hDEbnsRmfjUKJkAQZGCTlO/xWBwIADQLIZBlY441MvfoF1xlFS/4fy+bzXKh4dgNJE7L3eh3tmtuWa+AMcMIY3dgUvZQpGEYmMw2kD7HC+R29UqyoXLaBd0QZxzgXgikLLDSqJTKU5HOcS0MsbA9jPqtwCRvXm2eorBbNIJBw3KJ9O4Yl+AAXdnyaLt7PWN3jRWLvzmAVp94zO5+n41/onfo/UpExxZqI0O7NQr0DhIq9Io7hQpbRYp7hiobRqo6ByFcNWuY6CUTAKRgEAo8X0lBD3V30AAAAASUVORK5CYII=
+    </icon>
+    <properties>
+        <propertyGroup caption="General">
+            <property key="sourceMode" type="enumeration" required="true" defaultValue="dataSource">
+                <caption>Source mode</caption>
+                <description>Choose where the displayed text comes from. "Data source": read an attribute of the object returned by the Data source below. "Microflow returns String": call a microflow/nanoflow that returns a String and display its return value directly.</description>
+                <enumerationValues>
+                    <enumerationValue key="dataSource">Data source</enumerationValue>
+                    <enumerationValue key="microflow">Microflow returns String</enumerationValue>
+                </enumerationValues>
+            </property>
+            <property key="textDataSource" type="datasource" isList="false" required="false">
+                <caption>Data source</caption>
+                <description>Data source mode: the microflow/nanoflow/association that returns the object whose attribute is displayed. Microflow returns String mode: the source of the OBJECT passed to the microflow — the widget sends this object's GUID to the microflow parameter named in "Object parameter name" (e.g. set this to Context or an association such as testgrig2_Address). Required in both modes.</description>
+            </property>
+            <property key="valueAttribute" type="attribute" required="true" dataSource="textDataSource">
+                <caption>Attribute (path)</caption>
+                <description>Data source mode only: the attribute (of the object returned by the Data source) whose value is displayed, e.g. ShowString/Fullname.</description>
+                <attributeTypes>
+                    <attributeType name="String"/>
+                    <attributeType name="Enum"/>
+                    <attributeType name="Integer"/>
+                    <attributeType name="Decimal"/>
+                    <attributeType name="Long"/>
+                </attributeTypes>
+            </property>
+            <property key="textMicroflow" type="string" required="false">
+                <caption>Microflow name</caption>
+                <description>Microflow returns String mode: the FULLY QUALIFIED name of the microflow (or nanoflow) to call, e.g. MyFirstModule.ACT_ConcatAddress. It must return a String — the returned value is what the widget displays. The call is made through the Mendix client (mx.data.action) every time the inputs change or the refresh interval elapses.</description>
+            </property>
+            <property key="microflowParamObjectName" type="string" required="false">
+                <caption>Object parameter name</caption>
+                <description>Microflow returns String mode: the exact name of the microflow parameter that receives an OBJECT (e.g. Address for ACT_ConcatAddress(Address: MyFirstModule.Address)). The widget passes the GUID of the object resolved by the Data source above, so the Data source must resolve to an object of the same entity as this parameter. Leave empty if the microflow takes no object parameter.</description>
+            </property>
+            <property key="microflowParamName" type="string" required="false">
+                <caption>Parameter name</caption>
+                <description>Microflow returns String mode: the exact name of a microflow parameter that receives a PRIMITIVE value (String/Integer/DateTime etc.), used together with "Parameter value" below. Leave empty if the microflow has no primitive parameters.</description>
+            </property>
+            <property key="microflowParamValue" type="expression" required="false">
+                <caption>Parameter value</caption>
+                <description>Microflow returns String mode: the value for "Parameter name" above, as a Mendix expression evaluated with the page/ widget data context, e.g. 'Bangkok' or $testgrig2/Name. Only used when "Parameter name" is filled.</description>
+                <returnType type="String"/>
+            </property>
+            <property key="refreshInterval" type="integer" required="true" defaultValue="0">
+                <caption>Refresh interval (ms)</caption>
+                <description>Microflow returns String mode: automatically re-call the microflow every N milliseconds (e.g. 5000 = every 5 seconds) so the displayed value stays up to date. Set 0 (default) to call the microflow only once per input change.</description>
+            </property>
+            <property key="showtxtfrommfValue" type="string" required="false">
+                <caption>Default value</caption>
+                <description>Shown while the value is not available yet — while the microflow is running, when it returns empty, or before the data source object is loaded.</description>
+            </property>
+        </propertyGroup>
+        <propertyGroup caption="Display">
+            <property key="displayMode" type="enumeration" required="true" defaultValue="text">
+                <caption>Render mode</caption>
+                <description>How to display the value: as a text/badge or as a read-only text box</description>
+                <enumerationValues>
+                    <enumerationValue key="text">Text</enumerationValue>
+                    <enumerationValue key="textbox">Textbox (Read only)</enumerationValue>
+                </enumerationValues>
+            </property>
+            <property key="showLabel" type="boolean" required="true" defaultValue="false">
+                <caption>Show label</caption>
+                <description>Show a label above the value (used with the Textbox render mode)</description>
+            </property>
+            <property key="labelCaption" type="textTemplate" required="false">
+                <caption>Label caption</caption>
+                <description>The caption of the label shown above the value</description>
+            </property>
+            <property key="bootstrapStyle" type="enumeration" defaultValue="default">
+                <caption>ShowTxtFromMF style</caption>
+                <description>The appearance of the showtxtfrommf</description>
+                <enumerationValues>
+                    <enumerationValue key="default">Default</enumerationValue>
+                    <enumerationValue key="primary">Primary</enumerationValue>
+                    <enumerationValue key="success">Success</enumerationValue>
+                    <enumerationValue key="info">Info</enumerationValue>
+                    <enumerationValue key="inverse">Inverse</enumerationValue>
+                    <enumerationValue key="warning">Warning</enumerationValue>
+                    <enumerationValue key="danger">Danger</enumerationValue>
+                </enumerationValues>
+            </property>
+            <property key="showtxtfrommfType" type="enumeration" required="true" defaultValue="badge">
+                <caption>Type</caption>
+                <description>Render it as either a badge or a color label</description>
+                <enumerationValues>
+                    <enumerationValue key="badge">Badge</enumerationValue>
+                    <enumerationValue key="label">Label</enumerationValue>
+                </enumerationValues>
+            </property>
+        </propertyGroup>
+        <propertyGroup caption="Events">
+            <property key="onClickAction" type="action" required="false">
+                <caption>On click action</caption>
+                <description>Action to trigger when button / label is clicked</description>
+            </property>
+        </propertyGroup>
+    </properties>
+</widget>
