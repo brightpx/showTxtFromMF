@@ -1,4 +1,4 @@
-import { ReactElement, useCallback, useEffect, useId, useRef, useState } from "react";
+import { ReactElement, useCallback, useEffect, useId, useState } from "react";
 
 import { ShowTxtFromMFContainerProps } from "../typings/ShowTxtFromMFProps";
 import { BadgeSample } from "./components/BadgeSample";
@@ -21,6 +21,16 @@ interface MxDataLike {
 function getMx(): MxDataLike | undefined {
     return (window as unknown as { mx?: MxDataLike }).mx;
 }
+
+// Module-level dedup state, shared by ALL instances of this widget and —
+// crucially — SURVIVING REMOUNTS. When the surrounding Mendix data view
+// refreshes it destroys and recreates this component, wiping every ref and
+// useState value. With instance-level state each remount looked like a "first
+// run" and fired the microflow again; the refresh triggered by the response
+// caused another remount, producing an endless loop of identical XAS requests
+// that cancel each other before their responses arrive (badge stays empty).
+const lastRunByWidget = new Map<string, string>();
+const pendingByWidget = new Map<string, boolean>();
 
 export function ShowTxtFromMF(props: ShowTxtFromMFContainerProps): ReactElement {
     const {
@@ -47,13 +57,6 @@ export function ShowTxtFromMF(props: ShowTxtFromMFContainerProps): ReactElement 
     // Incremented by the refresh timer below; changing it re-runs the
     // microflow effect even when all other inputs are unchanged.
     const [refreshTick, setRefreshTick] = useState<number>(0);
-    // Signature of the last executed microflow call. ReferenceValue/DynamicValue
-    // props are re-created on every render, so depending on their object
-    // identity alone would re-trigger the effect endlessly and flood the
-    // Mendix client action queue (freezing all popups). We compare actual
-    // input values instead and skip the call when nothing changed.
-    const lastRunSignatureRef = useRef<string>("");
-
     // Auto-refresh timer (microflow mode only). refreshInterval is in
     // milliseconds; 0 or a negative value disables the timer.
     useEffect(() => {
@@ -80,7 +83,6 @@ export function ShowTxtFromMF(props: ShowTxtFromMFContainerProps): ReactElement 
             setTimeout(() => setErrorText("Mendix client API (mx.data.action) is not available"), 0);
             return;
         }
-        let cancelled = false;
         // Build the params object when a parameter name is configured.
         // The value expression is evaluated by the Mendix runtime and
         // exposed as a DynamicValue (string in the container props).
@@ -117,40 +119,63 @@ export function ShowTxtFromMF(props: ShowTxtFromMFContainerProps): ReactElement 
             objectId,
             refreshTick
         ]);
-        if (signature === lastRunSignatureRef.current) {
+        // Stable key for THIS widget placement across remounts: Mendix
+        // injects friendlyId (e.g. "MyFirstModule.widget.ShowTxtFromMF4").
+        const widgetKey = String(
+            (props as unknown as { friendlyId?: string }).friendlyId ?? props.name
+        );
+        if (signature === lastRunByWidget.get(widgetKey)) {
             return;
         }
-        lastRunSignatureRef.current = signature;
-        // Mendix 11 XAS request shape:
+        // A previous identical call is still in flight; its callback will
+        // render the result, so don't fire again.
+        if (pendingByWidget.get(widgetKey)) {
+            return;
+        }
+        lastRunByWidget.set(widgetKey, signature);
+        pendingByWidget.set(widgetKey, true);
+        // Mendix XAS request shape:
         // - Object parameter  -> { actionname, applyto: "selection", guids: [guid] }
-        // - Primitive params  -> { actionname, args: JSON.stringify({ name: value }) }
+        // - Primitive params  -> { actionname, applyto: "none", args: JSON.stringify({ name: value }) }
+        //
+        // IMPORTANT (verified live against Mendix 11): the runtime IGNORES
+        // client-supplied primitive `args`. Every payload shape (string args,
+        // object args, flat keys, "arguments" key, even omitting args
+        // entirely) produces the SAME result as calling the microflow with an
+        // empty parameter. Passing data reliably is therefore only possible
+        // through an OBJECT parameter (guids). When an object parameter is
+        // configured we always use the guids path; the args shape is kept
+        // solely as a legacy fallback for older runtimes.
         const params: Record<string, unknown> =
-            objectId && !microflowParamName
+            microflowParamObjectName && objectId
                 ? { actionname: actionName, applyto: "selection", guids: [objectId] }
                 : {
                       actionname: actionName,
-                      args: JSON.stringify({
-                          ...(microflowParamName ? { [microflowParamName]: paramValue } : {}),
-                          ...(objectId ? { [microflowParamObjectName]: objectId } : {})
-                      })
+                      applyto: "none",
+                      args: JSON.stringify(microflowParamName ? { [microflowParamName]: paramValue } : {})
                   };
+        if (process.env.NODE_ENV !== "production") {
+            // eslint-disable-next-line no-console
+            console.debug("[ShowTxtFromMF] mx.data.action params:", params);
+        }
+        // NOTE: results are applied even when this effect has already been
+        // superseded (e.g. the refresh timer fired again mid-flight). With a
+        // short refresh interval (e.g. 500ms) responses arrived AFTER the
+        // cleanup ran, so gating on "cancelled" discarded every result and
+        // left the badge permanently empty. React ignores setState on
+        // unmounted components, so applying late results is safe.
         mx.data.action({
             params,
             callback: (result: unknown) => {
-                if (!cancelled) {
-                    setText(typeof result === "string" ? result : String(result ?? ""));
-                    setErrorText("");
-                }
+                pendingByWidget.set(widgetKey, false);
+                setText(typeof result === "string" ? result : String(result ?? ""));
+                setErrorText("");
             },
             error: (error: Error) => {
-                if (!cancelled) {
-                    setErrorText(error.message);
-                }
+                pendingByWidget.set(widgetKey, false);
+                setErrorText(error.message);
             }
         });
-        return () => {
-            cancelled = true;
-        };
     }, [
         sourceMode,
         textMicroflow,
